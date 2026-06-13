@@ -76,7 +76,7 @@ code {
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
 
 .app { min-height: 100vh; }
-main { padding: 16px; max-width: 1560px; margin: 0 auto; }
+main { padding: 16px; } /* full width — the draft/game grids manage their own columns */
 .splash { display: grid; place-items: center; min-height: 60vh; text-align: center; padding: 20px; }
 
 /* ---------- lobby ---------- */
@@ -213,12 +213,17 @@ main { padding: 16px; max-width: 1560px; margin: 0 auto; }
 }
 .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 
-/* ---------- draft layout ---------- */
-.draft { display: grid; grid-template-columns: minmax(700px, 50%) 1fr; gap: 16px; align-items: start; }
-.lanes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-.draft-panel { position: sticky; top: 70px; max-height: calc(100vh - 86px); overflow-y: auto; }
-.draft-panel::-webkit-scrollbar { width: 9px; }
-.draft-panel::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: var(--r-pill); border: 2px solid var(--surface); }
+/* ---------- draft layout — 3 columns: matchup | hero chooser | suggestions ---------- */
+/* col2 (hero grid) gets the lion's share so more tiles fit per row → less scroll;
+   col3 (suggester) is sized just for its two lanes, not padded out wide */
+.draft { display: grid; grid-template-columns: 18rem minmax(0, 1.7fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.lanes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+/* col 1 (matchup) and col 3 (suggestions) stay put while the hero grid scrolls */
+.draft-teams, .draft-suggest { position: sticky; top: 70px; max-height: calc(100vh - 86px); overflow-y: auto; }
+.draft-teams::-webkit-scrollbar, .draft-suggest::-webkit-scrollbar { width: 9px; }
+.draft-teams::-webkit-scrollbar-thumb, .draft-suggest::-webkit-scrollbar-thumb {
+  background: var(--surface-3); border-radius: var(--r-pill); border: 2px solid var(--surface);
+}
 
 .pick-title, .avoid-title {
   display: flex; align-items: center; gap: 7px;
@@ -242,23 +247,30 @@ main { padding: 16px; max-width: 1560px; margin: 0 auto; }
 .toggle-btn.enemies.active { border-color: oklch(0.665 0.175 26 / 0.6); color: var(--red); background: var(--red-tint); }
 .toggle-btn.allies.active { border-color: oklch(0.76 0.15 152 / 0.6); color: var(--green); background: var(--green-tint); }
 
-.chip-rows { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
-.chip-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 26px; }
-.chip-row-label {
-  width: 46px; font-size: 10.5px; color: var(--faint); flex-shrink: 0;
-  text-transform: uppercase; letter-spacing: 0.06em;
+/* matchup roster (column 1) — enemy team VS your team */
+.teams-hint { margin: 0 0 14px; }
+.versus { display: flex; flex-direction: column; gap: 5px; margin-bottom: 16px; }
+.vs-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; font-weight: 700; margin: 2px 0; }
+.roster { display: flex; flex-direction: column; gap: 5px; }
+.rslot {
+  display: flex; align-items: center; gap: 9px; padding: 5px;
+  background: var(--surface-2); border: 1px solid transparent; border-radius: var(--r-md);
 }
-.chip {
-  display: inline-flex; align-items: center; gap: 6px;
-  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-pill);
-  padding: 2px 9px 2px 3px; font-size: 12.5px; font-weight: 500;
+.rslot img { width: 56px; height: 32px; object-fit: cover; border-radius: var(--r-sm); flex-shrink: 0; }
+.rslot-name { flex: 1; min-width: 0; font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rslot.enemy { border-color: oklch(0.665 0.175 26 / 0.45); }
+.rslot.ally { border-color: oklch(0.76 0.15 152 / 0.45); }
+.rslot.me { border-color: oklch(0.81 0.13 84 / 0.55); }
+.rslot-you {
+  font-size: 8.5px; font-weight: 800; letter-spacing: 0.05em; color: var(--gold);
+  border: 1px solid oklch(0.81 0.13 84 / 0.5); border-radius: 4px; padding: 1px 4px;
 }
-.chip img { width: 26px; height: 16px; object-fit: cover; border-radius: 8px; }
-.chip-enemy { border-color: oklch(0.665 0.175 26 / 0.5); }
-.chip-ally { border-color: oklch(0.76 0.15 152 / 0.5); }
-.chip-me { border-color: oklch(0.81 0.13 84 / 0.55); }
-.chip-x { border: none; background: none; color: var(--faint); padding: 0 2px; font-size: 11px; transition: color var(--dur) var(--ease); }
-.chip-x:hover { color: var(--red); }
+.rslot-x { border: none; background: none; color: var(--faint); padding: 2px 5px; font-size: 11px; transition: color var(--dur) var(--ease); }
+.rslot-x:hover { color: var(--red); }
+.rslot.empty { background: transparent; border: 1px dashed var(--border); justify-content: center; min-height: 44px; }
+.rslot-ph { color: var(--faint); font-size: 18px; line-height: 1; }
+.vs-mid { display: flex; align-items: center; gap: 10px; margin: 9px 0 5px; color: var(--faint); font-weight: 800; font-size: 11px; letter-spacing: 0.12em; }
+.vs-mid::before, .vs-mid::after { content: ''; height: 1px; background: var(--border); flex: 1; }
 
 /* ---------- draft edge meter ---------- */
 .edge {
@@ -343,7 +355,6 @@ main { padding: 16px; max-width: 1560px; margin: 0 auto; }
 .avoid:hover { background: oklch(0.665 0.175 26 / 0.2); transform: translateX(2px); }
 
 /* ---------- hero grid ---------- */
-.grid-hint { margin: 0 0 12px; }
 .enemy-word { color: var(--red); }
 .ally-word { color: var(--green); }
 .search {
@@ -528,10 +539,12 @@ main { padding: 16px; max-width: 1560px; margin: 0 auto; }
   .chip-x { padding: 6px; }
   .search { padding: 13px 14px; }
 }
-@media (max-width: 1000px) {
+@media (max-width: 1180px) {
+  /* not enough width for 3 columns — stack matchup, grid, suggestions */
   .draft { grid-template-columns: 1fr; }
-  .draft-panel { position: static; max-height: none; order: 0; }
-  .grid-panel { order: 1; }
+  .draft-teams, .draft-suggest { position: static; max-height: none; }
+}
+@media (max-width: 1000px) {
   .game-cols { grid-template-columns: 1fr; }
 }
 @media (max-width: 860px) {

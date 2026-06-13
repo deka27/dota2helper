@@ -4,15 +4,24 @@ import DraftEdge from './DraftEdge.jsx';
 import { scoreCandidates } from '../lib/scoring.js';
 import { draftEdge } from '../lib/prediction.js';
 
-function HeroChip({ hero, kind, onRemove }) {
+// One slot in a team roster — a hero, or an empty placeholder.
+function RosterSlot({ hero, kind, you, onRemove }) {
+  if (!hero) {
+    return (
+      <div className="rslot empty">
+        <span className="rslot-ph">+</span>
+      </div>
+    );
+  }
   return (
-    <span className={`chip chip-${kind}`}>
-      <img src={hero.icon || hero.img} alt="" />
-      {hero.localizedName}
+    <div className={`rslot ${kind}`}>
+      <img src={hero.img} alt="" />
+      <span className="rslot-name">{hero.localizedName}</span>
+      {you && <span className="rslot-you">YOU</span>}
       {onRemove && (
-        <button className="chip-x" onClick={onRemove} title="Remove">✕</button>
+        <button className="rslot-x" onClick={onRemove} title="Remove">✕</button>
       )}
-    </span>
+    </div>
   );
 }
 
@@ -49,15 +58,25 @@ export default function DraftView({ heroes, heroesById, role, picks, togglePick,
   const maxScore = Math.max(1, ...suggestions.map((s) => Math.abs(s.score)));
   const maxBad = Math.max(1, ...avoid.map((a) => Math.abs(a.matchupPts)));
 
+  // Rosters: 5 enemy slots; your team = you (when known) + allies, padded to 5.
+  const enemyHeroes = picks.enemies.map((id) => heroesById.get(id)).filter(Boolean);
+  const allyHeroes = picks.allies.map((id) => heroesById.get(id)).filter(Boolean);
+  const enemySlots = Array.from({ length: 5 }, (_, i) => enemyHeroes[i] || null);
+  const teamSlots = [];
+  if (myHero) teamSlots.push({ hero: myHero, you: true });
+  for (const h of allyHeroes) teamSlots.push({ hero: h, you: false });
+  while (teamSlots.length < 5) teamSlots.push(null);
+
   return (
     <div className="draft">
-      <aside className="panel draft-panel">
+      {/* Column 1 — the matchup */}
+      <aside className="panel draft-teams">
         <div className="target-toggle">
           <button
             className={target === 'enemies' ? 'toggle-btn enemies active' : 'toggle-btn enemies'}
             onClick={() => setTarget('enemies')}
           >
-            Enemy picks ({picks.enemies.length}/5)
+            Enemy ({picks.enemies.length}/5)
           </button>
           <button
             className={target === 'allies' ? 'toggle-btn allies active' : 'toggle-btn allies'}
@@ -66,33 +85,39 @@ export default function DraftView({ heroes, heroesById, role, picks, togglePick,
             My team ({picks.allies.length}/4)
           </button>
         </div>
+        <p className="muted small teams-hint">
+          Click heroes in the grid to fill{' '}
+          {target === 'enemies'
+            ? <b className="enemy-word">enemy</b>
+            : <b className="ally-word">your team</b>}.
+        </p>
 
-        <div className="chip-rows">
-          {myHero && (
-            <div className="chip-row">
-              <span className="chip-row-label">You</span>
-              <HeroChip hero={myHero} kind="me" />
-            </div>
-          )}
-          <div className="chip-row">
-            <span className="chip-row-label">Enemy</span>
-            {picks.enemies.length === 0 && <span className="muted small">click heroes in the grid →</span>}
-            {picks.enemies.map((id) => {
-              const h = heroesById.get(id);
-              return h && (
-                <HeroChip key={id} hero={h} kind="enemy" onRemove={() => togglePick(id, 'enemies')} />
-              );
-            })}
+        <div className="versus">
+          <div className="vs-label enemy-word">Enemy</div>
+          <div className="roster">
+            {enemySlots.map((h, i) => (
+              <RosterSlot
+                key={h ? h.id : `e${i}`}
+                hero={h}
+                kind="enemy"
+                onRemove={h ? () => togglePick(h.id, 'enemies') : undefined}
+              />
+            ))}
           </div>
-          <div className="chip-row">
-            <span className="chip-row-label">Allies</span>
-            {picks.allies.length === 0 && <span className="muted small">optional</span>}
-            {picks.allies.map((id) => {
-              const h = heroesById.get(id);
-              return h && (
-                <HeroChip key={id} hero={h} kind="ally" onRemove={() => togglePick(id, 'allies')} />
-              );
-            })}
+
+          <div className="vs-mid"><span>VS</span></div>
+
+          <div className="vs-label ally-word">Your team</div>
+          <div className="roster">
+            {teamSlots.map((slot, i) => (
+              <RosterSlot
+                key={slot ? slot.hero.id : `a${i}`}
+                hero={slot ? slot.hero : null}
+                kind={slot && slot.you ? 'me' : 'ally'}
+                you={slot ? slot.you : false}
+                onRemove={slot && !slot.you ? () => togglePick(slot.hero.id, 'allies') : undefined}
+              />
+            ))}
           </div>
         </div>
 
@@ -106,7 +131,20 @@ export default function DraftView({ heroes, heroesById, role, picks, togglePick,
             ))}
           </div>
         )}
+      </aside>
 
+      {/* Column 2 — the hero chooser */}
+      <section className="panel grid-panel">
+        <HeroGrid
+          heroes={heroes}
+          picks={picks}
+          myHeroId={myHero ? myHero.id : null}
+          onToggle={(id) => togglePick(id, target)}
+        />
+      </section>
+
+      {/* Column 3 — the suggestions */}
+      <aside className="panel draft-suggest">
         <div className="lanes">
           <div className="lane">
             <div className="sugg-head">
@@ -121,31 +159,31 @@ export default function DraftView({ heroes, heroesById, role, picks, togglePick,
             )}
             <ol className="sugg-list">
               {suggestions.slice(0, 8).map((s) => (
-            <li key={s.hero.id} className="sugg">
-              <img className="sugg-img" src={s.hero.img} alt="" />
-              <div className="sugg-body">
-                <div className="sugg-top">
-                  <span className="sugg-name">{s.hero.localizedName}</span>
-                  <span className="pos-badges">
-                    {s.hero.positions.map((p) => (
-                      <i key={p} className={p === role ? 'pos active' : 'pos'}>{p}</i>
-                    ))}
-                  </span>
-                </div>
-                <div className="score-track">
-                  <div
-                    className={s.score >= 0 ? 'score-bar' : 'score-bar neg'}
-                    style={{ width: `${Math.min(100, (Math.abs(s.score) / maxScore) * 100)}%` }}
-                  />
-                </div>
-                <div className="reasons">
-                  {s.reasons.slice(0, 3).map((r, i) => (
-                    <span key={i} className={r.good ? 'reason good' : 'reason bad'}>{r.text}</span>
-                  ))}
-                </div>
-              </div>
-            </li>
-          ))}
+                <li key={s.hero.id} className="sugg">
+                  <img className="sugg-img" src={s.hero.img} alt="" />
+                  <div className="sugg-body">
+                    <div className="sugg-top">
+                      <span className="sugg-name">{s.hero.localizedName}</span>
+                      <span className="pos-badges">
+                        {s.hero.positions.map((p) => (
+                          <i key={p} className={p === role ? 'pos active' : 'pos'}>{p}</i>
+                        ))}
+                      </span>
+                    </div>
+                    <div className="score-track">
+                      <div
+                        className={s.score >= 0 ? 'score-bar' : 'score-bar neg'}
+                        style={{ width: `${Math.min(100, (Math.abs(s.score) / maxScore) * 100)}%` }}
+                      />
+                    </div>
+                    <div className="reasons">
+                      {s.reasons.slice(0, 3).map((r, i) => (
+                        <span key={i} className={r.good ? 'reason good' : 'reason bad'}>{r.text}</span>
+                      ))}
+                    </div>
+                  </div>
+                </li>
+              ))}
             </ol>
           </div>
 
@@ -187,19 +225,6 @@ export default function DraftView({ heroes, heroesById, role, picks, togglePick,
           </div>
         </div>
       </aside>
-
-      <section className="panel grid-panel">
-        <p className="grid-hint muted small">
-          Click a hero to add it to <b className={target === 'enemies' ? 'enemy-word' : 'ally-word'}>
-          {target === 'enemies' ? 'enemy picks' : 'your team'}</b>. Click again to remove.
-        </p>
-        <HeroGrid
-          heroes={heroes}
-          picks={picks}
-          myHeroId={myHero ? myHero.id : null}
-          onToggle={(id) => togglePick(id, target)}
-        />
-      </section>
     </div>
   );
 }
