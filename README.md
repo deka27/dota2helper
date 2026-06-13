@@ -4,14 +4,19 @@ A local web app that suggests **heroes during the draft** and **items during the
 
 ## Quick start
 
-**Double-click `start.bat`.** It installs dependencies on first run, drops the GSI config
-into your Dota folder (auto-detected via the Steam registry entry + `libraryfolders.vdf`,
-so it works across drives), starts the server and opens the browser. No admin needed.
-Make a desktop shortcut to it if you like. Closing the window stops the helper.
+**Windows — double-click `start.bat`.** **macOS — double-click `start.command`** (first time
+only: `chmod +x start.command` in Terminal so Finder will run it). **Linux —
+`bash start.command`.**
 
-To stop the helper, close its window. `start.bat` always gets you a fresh one: if a helper
-is already running, it's stopped and replaced automatically (the old window just lands on
-"Server stopped"), so you never have to stop before starting.
+The launcher installs dependencies on first run, drops the GSI config into your Dota folder
+(Steam auto-detected on all three platforms — registry/`Program Files` on Windows,
+`~/Library/Application Support/Steam` on macOS, the usual `~/.steam` / Flatpak / Snap paths on
+Linux — then `libraryfolders.vdf` for extra drives), builds the UI, starts the server and opens
+the browser. No admin needed.
+
+To stop the helper, close its window (or Ctrl+C). The launcher always gets you a fresh one: if a
+helper is already running, it's stopped and replaced automatically, so you never have to stop
+before starting.
 
 Plus the one manual step Valve requires — enable GSI:
 
@@ -30,12 +35,14 @@ using the `http://192.168.x.x:53300` address the server prints (same wifi).
 > is amber while you're idling in the menu, that's expected: load into anything and it goes green.
 
 <details>
-<summary>Manual commands (what start.bat does)</summary>
+<summary>Manual commands (what the launcher does — same on every OS)</summary>
 
-```powershell
+```sh
 npm install       # once
-npm run setup     # once — installs the GSI config; point it at a library with
-                  #   npm run setup -- "D:\SteamLibrary"   if auto-detect fails
+npm run setup     # once — installs the GSI config. If auto-detect fails, point it at
+                  # your Steam library:  npm run setup -- "<path to Steam>"
+                  #   Windows:  npm run setup -- "D:\SteamLibrary"
+                  #   macOS:    npm run setup -- "~/Library/Application Support/Steam"
 npm start         # each session: builds the UI and runs the server
 ```
 </details>

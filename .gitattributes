@@ -1,0 +1,7 @@
+# Keep shell launchers LF so they still run on macOS/Linux after a git round-trip
+# (a Windows checkout must not rewrite these to CRLF — the shebang would break).
+*.command text eol=lf
+*.sh      text eol=lf
+
+# Windows batch stays CRLF.
+*.bat     text eol=crlf

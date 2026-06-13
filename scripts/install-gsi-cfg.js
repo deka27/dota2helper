@@ -2,6 +2,7 @@
 // Usage: npm run setup            (auto-detects Steam libraries)
 //        npm run setup -- "D:\SteamLibrary"   (point at a library manually)
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { PORT, GSI_AUTH_TOKEN } from '../server/config.js';
@@ -33,22 +34,46 @@ const CFG_CONTENT = `"dota2helper"
 `;
 
 function findSteamPath() {
-  try {
-    const out = execSync('reg query "HKCU\\Software\\Valve\\Steam" /v SteamPath', {
-      encoding: 'utf8',
-    });
-    const match = out.match(/SteamPath\s+REG_SZ\s+(.+)/i);
-    if (match) return path.normalize(match[1].trim());
-  } catch {
-    // registry key not found — fall through to common locations
+  const home = os.homedir();
+
+  if (process.platform === 'win32') {
+    try {
+      const out = execSync('reg query "HKCU\\Software\\Valve\\Steam" /v SteamPath', {
+        encoding: 'utf8',
+      });
+      const match = out.match(/SteamPath\s+REG_SZ\s+(.+)/i);
+      if (match) return path.normalize(match[1].trim());
+    } catch {
+      // registry key not found — fall through to common locations
+    }
+    return firstExisting(['C:\\Program Files (x86)\\Steam', 'C:\\Program Files\\Steam']);
   }
-  for (const guess of [
-    'C:\\Program Files (x86)\\Steam',
-    'C:\\Program Files\\Steam',
-  ]) {
-    if (fs.existsSync(guess)) return guess;
+
+  if (process.platform === 'darwin') {
+    return firstExisting([path.join(home, 'Library', 'Application Support', 'Steam')]);
+  }
+
+  // Linux (native + Flatpak + Snap)
+  return firstExisting([
+    path.join(home, '.steam', 'steam'),
+    path.join(home, '.local', 'share', 'Steam'),
+    path.join(home, '.var', 'app', 'com.valvesoftware.Steam', '.local', 'share', 'Steam'),
+    path.join(home, 'snap', 'steam', 'common', '.local', 'share', 'Steam'),
+  ]);
+}
+
+function firstExisting(candidates) {
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
   }
   return null;
+}
+
+// An OS-appropriate example library path for the "point me at it manually" hint.
+function exampleLibPath() {
+  if (process.platform === 'win32') return 'D:\\SteamLibrary';
+  if (process.platform === 'darwin') return '~/Library/Application Support/Steam';
+  return '~/.local/share/Steam';
 }
 
 function findSteamLibraries(steamPath) {
@@ -75,27 +100,30 @@ function findDotaCfgDir(libraries) {
   return null;
 }
 
-const manualLib = process.argv[2];
+let manualLib = process.argv[2];
+if (manualLib && manualLib.startsWith('~')) {
+  manualLib = path.join(os.homedir(), manualLib.slice(1)); // expand leading ~
+}
 let cfgDir = null;
 
 if (manualLib) {
   cfgDir = findDotaCfgDir([manualLib]);
   if (!cfgDir) {
-    console.error(`Could not find "steamapps\\common\\dota 2 beta" under: ${manualLib}`);
+    console.error(`Could not find "steamapps/common/dota 2 beta" under: ${manualLib}`);
     process.exit(1);
   }
 } else {
   const steamPath = findSteamPath();
   if (!steamPath) {
     console.error('Could not locate Steam automatically.');
-    console.error(`Run again with your library path, e.g.:  npm run setup -- "D:\\SteamLibrary"`);
+    console.error(`Run again with your library path, e.g.:  npm run setup -- "${exampleLibPath()}"`);
     process.exit(1);
   }
   console.log(`Steam found at: ${steamPath}`);
   cfgDir = findDotaCfgDir(findSteamLibraries(steamPath));
   if (!cfgDir) {
     console.error('Steam was found, but no Dota 2 install was detected in any library.');
-    console.error(`Run again with the right library path, e.g.:  npm run setup -- "D:\\SteamLibrary"`);
+    console.error(`Run again with the right library path, e.g.:  npm run setup -- "${exampleLibPath()}"`);
     process.exit(1);
   }
 }
@@ -103,8 +131,8 @@ if (manualLib) {
 fs.mkdirSync(cfgDir, { recursive: true });
 const target = path.join(cfgDir, CFG_NAME);
 
-// Idempotent: if the exact config is already in place (e.g. start.bat runs
-// this on every launch), just confirm and stay quiet.
+// Idempotent: if the exact config is already in place (the launcher runs this
+// on every launch), just confirm and stay quiet.
 let existing = null;
 try {
   existing = fs.readFileSync(target, 'utf8');
