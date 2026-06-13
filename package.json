@@ -1,0 +1,24 @@
+{
+  "name": "dota2helper",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "node scripts/install-gsi-cfg.js",
+    "dev": "concurrently -n server,vite -c blue,magenta \"node server/index.js\" \"vite\"",
+    "build": "vite build",
+    "start": "npm run build && node server/index.js",
+    "demo": "node scripts/demo.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "vite": "^6.0.7"
+  }
+}

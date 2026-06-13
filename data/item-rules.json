@@ -1,0 +1,134 @@
+{
+  "_comment": "Situational item rules. A rule fires when at least minCount enemy heroes have any of the listed tags. roles = your positions the suggestion applies to (1-3 cores, 4-5 supports). attackType optionally limits to Melee/Ranged heroes. items are OpenDota item keys. priority 1 sorts above 2.",
+
+  "rules": [
+    {
+      "id": "bkb-vs-control",
+      "tags": ["heavyControl", "magicBurst"],
+      "minCount": 2,
+      "roles": [1, 2, 3],
+      "items": ["black_king_bar"],
+      "reason": "Lots of control / magic damage — a well-timed BKB wins fights",
+      "priority": 1
+    },
+    {
+      "id": "glimmer-vs-magic",
+      "tags": ["magicBurst"],
+      "minCount": 2,
+      "roles": [4, 5],
+      "items": ["glimmer_cape", "force_staff"],
+      "reason": "Heavy magic damage — save yourself and teammates",
+      "priority": 1
+    },
+    {
+      "id": "pipe-vs-magic",
+      "tags": ["magicBurst"],
+      "minCount": 3,
+      "roles": [3, 4, 5],
+      "items": ["pipe"],
+      "reason": "3+ magic damage heroes — Pipe shields the whole team",
+      "priority": 2
+    },
+    {
+      "id": "mkb-vs-evasion",
+      "tags": ["evasion"],
+      "minCount": 1,
+      "roles": [1, 2, 3],
+      "items": ["monkey_king_bar"],
+      "reason": "Evasion on the enemy team — True Strike or feed",
+      "priority": 1
+    },
+    {
+      "id": "detection-support",
+      "tags": ["invis"],
+      "minCount": 1,
+      "roles": [4, 5],
+      "items": ["dust", "ward_sentry"],
+      "reason": "Invisible enemies — keep detection on you at all times",
+      "priority": 1
+    },
+    {
+      "id": "gem-late",
+      "tags": ["invis"],
+      "minCount": 2,
+      "roles": [1, 2, 3],
+      "items": ["gem"],
+      "reason": "Multiple invis heroes — a Gem on a tanky core shuts them down",
+      "priority": 2
+    },
+    {
+      "id": "vessel-vs-heal",
+      "tags": ["heal"],
+      "minCount": 1,
+      "roles": [3, 4],
+      "items": ["spirit_vessel"],
+      "reason": "Strong enemy healing — Vessel cuts it by half",
+      "priority": 1
+    },
+    {
+      "id": "skadi-vs-heal",
+      "tags": ["heal"],
+      "minCount": 2,
+      "roles": [1, 2],
+      "items": ["skadi"],
+      "reason": "Lots of healing/lifesteal — Skadi reduces it and adds stats",
+      "priority": 2
+    },
+    {
+      "id": "cleave-vs-illusions",
+      "tags": ["illusions", "summons"],
+      "minCount": 1,
+      "roles": [1, 2, 3],
+      "attackType": "Melee",
+      "items": ["bfury"],
+      "reason": "Illusions/summons — cleave melts them",
+      "priority": 2
+    },
+    {
+      "id": "chain-lightning-vs-illusions",
+      "tags": ["illusions", "summons"],
+      "minCount": 1,
+      "roles": [1, 2, 3],
+      "attackType": "Ranged",
+      "items": ["maelstrom", "mjollnir"],
+      "reason": "Illusions/summons — chain lightning clears them",
+      "priority": 2
+    },
+    {
+      "id": "ghost-vs-physical",
+      "tags": ["physical"],
+      "minCount": 3,
+      "roles": [4, 5],
+      "items": ["ghost"],
+      "reason": "Right-click heavy lineup — Ghost Scepter to survive jumps",
+      "priority": 2
+    },
+    {
+      "id": "armor-vs-physical",
+      "tags": ["physical"],
+      "minCount": 3,
+      "roles": [1, 3],
+      "items": ["assault"],
+      "reason": "Right-click heavy lineup — big armor swing for you and the team",
+      "priority": 2
+    },
+    {
+      "id": "break-vs-passives",
+      "tags": ["breakable"],
+      "minCount": 1,
+      "roles": [1, 2],
+      "items": ["silver_edge"],
+      "reason": "Passive-reliant enemy — Break turns their hero off",
+      "priority": 2
+    },
+    {
+      "id": "lockdown-vs-elusive",
+      "tags": ["elusive"],
+      "minCount": 2,
+      "roles": [2, 3],
+      "items": ["orchid", "sheepstick"],
+      "reason": "Slippery heroes — hard lockdown so they can't escape",
+      "priority": 2
+    }
+  ]
+}
