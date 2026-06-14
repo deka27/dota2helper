@@ -26,6 +26,52 @@ export function analyzeTeamNeeds(allyHeroes) {
   return needs;
 }
 
+// Score one hero against the picked enemies: blended pub-winrate + matchup
+// advantage + comp-need bonus, with the matchup vs% lines collected as `reasons`.
+function scoreHero(h, vsMaps, heroesById, needs) {
+  const basePts = (h.pubWinrate - 0.5) * 100;
+  let matchupPts = 0;
+  const reasons = [];
+
+  for (const { enemyId, map } of vsMaps) {
+    const entry = map.get(h.id);
+    if (!entry) continue;
+    const advPts = (entry.wr - h.pubWinrate) * 100;
+    const shrink = entry.games / (entry.games + 80);
+    matchupPts += advPts * shrink;
+    const enemy = heroesById.get(enemyId);
+    if (enemy && Math.abs(advPts) >= 1.5) {
+      reasons.push({
+        good: advPts > 0,
+        adv: advPts,
+        text: `${(entry.wr * 100).toFixed(0)}% vs ${enemy.localizedName}`,
+      });
+    }
+  }
+
+  reasons.sort((a, b) => Math.abs(b.adv) - Math.abs(a.adv));
+  const top = reasons.slice(0, 3);
+  if (h.pubWinrate >= 0.525) {
+    top.push({ good: true, adv: 0, text: 'strong this patch' });
+  }
+
+  let needPts = 0;
+  for (const need of needs) {
+    if ((h.tags || []).includes(need.tag)) {
+      needPts += NEED_BONUS;
+      top.push({ good: true, adv: 0, text: `fills: ${need.label}` });
+    }
+  }
+
+  return {
+    hero: h,
+    score: basePts * 0.6 + matchupPts * 1.2 + needPts,
+    matchupPts,
+    reasons: top,
+    badReasons: reasons.filter((r) => !r.good).sort((a, b) => a.adv - b.adv).slice(0, 3),
+  };
+}
+
 export function scoreCandidates({ heroes, role, enemyIds, allyIds, myHeroId, matchupsByEnemy, heroesById }) {
   const taken = new Set([...enemyIds, ...allyIds]);
   if (myHeroId) taken.add(myHeroId);
@@ -56,49 +102,7 @@ export function scoreCandidates({ heroes, role, enemyIds, allyIds, myHeroId, mat
     vsMaps.push({ enemyId, map: m });
   }
 
-  const results = pool.map((h) => {
-    const basePts = (h.pubWinrate - 0.5) * 100;
-    let matchupPts = 0;
-    const reasons = [];
-
-    for (const { enemyId, map } of vsMaps) {
-      const entry = map.get(h.id);
-      if (!entry) continue;
-      const advPts = (entry.wr - h.pubWinrate) * 100;
-      const shrink = entry.games / (entry.games + 80);
-      matchupPts += advPts * shrink;
-      const enemy = heroesById.get(enemyId);
-      if (enemy && Math.abs(advPts) >= 1.5) {
-        reasons.push({
-          good: advPts > 0,
-          adv: advPts,
-          text: `${(entry.wr * 100).toFixed(0)}% vs ${enemy.localizedName}`,
-        });
-      }
-    }
-
-    reasons.sort((a, b) => Math.abs(b.adv) - Math.abs(a.adv));
-    const top = reasons.slice(0, 3);
-    if (h.pubWinrate >= 0.525) {
-      top.push({ good: true, adv: 0, text: 'strong this patch' });
-    }
-
-    let needPts = 0;
-    for (const need of needs) {
-      if ((h.tags || []).includes(need.tag)) {
-        needPts += NEED_BONUS;
-        top.push({ good: true, adv: 0, text: `fills: ${need.label}` });
-      }
-    }
-
-    return {
-      hero: h,
-      score: basePts * 0.6 + matchupPts * 1.2 + needPts,
-      matchupPts,
-      reasons: top,
-      badReasons: reasons.filter((r) => !r.good).sort((a, b) => a.adv - b.adv).slice(0, 3),
-    };
-  });
+  const results = pool.map((h) => scoreHero(h, vsMaps, heroesById, needs));
 
   results.sort((a, b) => b.score - a.score);
   const suggestions = results.slice(0, 12);
@@ -114,5 +118,10 @@ export function scoreCandidates({ heroes, role, enemyIds, allyIds, myHeroId, mat
         .slice(0, 6)
     : [];
 
-  return { suggestions, avoid, needs };
+  // Your own picked hero, scored the same way, so the UI can show how YOUR pick
+  // fares vs the lineup (it's kept out of `suggestions`, which are alternatives).
+  const myHeroEntry = myHeroId ? heroesById.get(myHeroId) : null;
+  const mine = myHeroEntry ? scoreHero(myHeroEntry, vsMaps, heroesById, needs) : null;
+
+  return { suggestions, avoid, needs, mine };
 }

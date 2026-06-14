@@ -322,6 +322,15 @@ main { padding: 16px; } /* full width — the draft/game grids manage their own 
 .sugg:hover { background: var(--surface-3); transform: translateX(2px); }
 .sugg:first-child { background: var(--accent-tint); }
 .sugg:first-child .sugg-name { color: var(--accent); }
+
+/* your own picked hero, pinned above the alternatives */
+.your-pick-label {
+  font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; font-weight: 700;
+  color: var(--gold); margin: 2px 0 7px;
+}
+.your-pick-label.alt { color: var(--faint); margin-top: 14px; }
+.sugg.mine { background: var(--gold-tint); border: 1px solid oklch(0.81 0.13 84 / 0.4); }
+.sugg.mine .sugg-name { color: var(--gold); }
 .sugg-img { width: 62px; height: 36px; object-fit: cover; border-radius: var(--r-sm); flex-shrink: 0; }
 .sugg-body { flex: 1; min-width: 0; }
 .sugg-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }

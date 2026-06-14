@@ -28,7 +28,7 @@ function RosterSlot({ hero, kind, you, onRemove }) {
 export default function DraftView({ heroes, heroesById, role, picks, togglePick, matchups, myHero }) {
   const [target, setTarget] = useState('enemies');
 
-  const { suggestions, avoid, needs } = useMemo(
+  const { suggestions, avoid, needs, mine } = useMemo(
     () =>
       scoreCandidates({
         heroes,
@@ -151,6 +151,34 @@ export default function DraftView({ heroes, heroesById, role, picks, togglePick,
               <h2 className="pick-title">Pick — best for pos {role || '?'}</h2>
               {loadingMatchups && <span className="muted small">loading…</span>}
             </div>
+            {mine && (
+              <>
+                <div className="your-pick-label">Your pick</div>
+                <div className="sugg mine">
+                  <img className="sugg-img" src={mine.hero.img} alt="" />
+                  <div className="sugg-body">
+                    <div className="sugg-top">
+                      <span className="sugg-name">{mine.hero.localizedName}</span>
+                      <span className="rslot-you">YOU</span>
+                    </div>
+                    <div className="score-track">
+                      <div
+                        className={mine.score >= 0 ? 'score-bar' : 'score-bar neg'}
+                        style={{ width: `${Math.min(100, (Math.abs(mine.score) / maxScore) * 100)}%` }}
+                      />
+                    </div>
+                    <div className="reasons">
+                      {mine.reasons.slice(0, 4).map((r, i) => (
+                        <span key={i} className={r.good ? 'reason good' : 'reason bad'}>{r.text}</span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                {suggestions.length > 0 && (
+                  <div className="your-pick-label alt">Other options</div>
+                )}
+              </>
+            )}
             {picks.enemies.length === 0 && (
               <p className="muted small">
                 No enemy picks yet — overall ranking for your role. Add enemies and it becomes
